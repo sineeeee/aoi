@@ -1,6 +1,8 @@
 .DS_Store
 .env
-./.claude/*
-./__pycache__/*
-./.vscode/*
-./app/__pycache__/*
+.claude/
+.vscode/
+
+__pycache__/
+*.pyc
+app/__pycache__/
