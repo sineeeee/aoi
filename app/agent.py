@@ -137,3 +137,58 @@ async def generate_reply(
 
     logger.info("[Agent节点2] 生成完成，model=%s | 字数=%d", REPLY_MODEL, len(content))
     return content.strip()
+
+
+# ── 节点3：审查回复格式与完整性 ──────────────────────────────────────────
+
+REVIEW_MODEL = "deepseek-v4-flash"
+
+REVIEW_SYSTEM = """あなたはカスタマーサポートメールの品質検査担当です。
+渡された「返信メール本文」が、送信可能な正常なメール本文として成立しているかどうかだけを審査します。
+内容の正しさや対応方針の妥当性は審査対象外です。
+
+【審査チェックリスト】
+1. 本文が空でないこと、または極端に短すぎないこと（10文字未満は不合格）
+2. AIの思考過程・推論メモ・自己言及（「以下に返信します」「上記を踏まえ」など）が本文に混入していないこと
+3. 文章が途中で切れていないこと（文末が「。」「ください。」「います。」などで正常に完結していること）
+4. 末尾に「今後とも『ぽちゃガチョ！』をよろしくお願いいたします。」が含まれていること
+5. 末尾に「※本メール内容の無断掲載、無断複製、転送はお控えください。」が含まれていること
+
+すべて満たしていれば pass: true、1つでも欠けていれば pass: false。
+
+返却形式（JSONのみ、余分なテキスト不可）:
+{
+  "pass": true または false,
+  "reason": "<不合格の場合、どのチェックに引っかかったかを日本語で1行で記述。合格の場合は「問題なし」>"
+}"""
+
+
+async def review_reply(client: AsyncOpenAI, reply_ja: str) -> dict:
+    resp = await client.chat.completions.create(
+        model=REVIEW_MODEL,
+        messages=[
+            {"role": "system", "content": REVIEW_SYSTEM},
+            {"role": "user", "content": f"=== 審査対象の返信メール本文 ===\n{reply_ja}"},
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.0,
+        max_tokens=4096,
+    )
+
+    msg = resp.choices[0].message
+    raw = msg.content or getattr(msg, "reasoning_content", None) or ""
+    # strip markdown code fences if present
+    raw = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+
+    try:
+        result = json.loads(raw)
+    except Exception:
+        logger.warning("[Review節点3] JSON解析失败，raw=%r，默认 pass=False", raw[:200])
+        result = {"pass": False, "reason": f"レビュー結果のJSON解析に失敗しました: {raw[:100]}"}
+
+    logger.info(
+        "[Review節点3] pass=%s | reason=%s",
+        result.get("pass"),
+        result.get("reason", ""),
+    )
+    return result

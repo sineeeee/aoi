@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS Agent · ぽちゃガチョ！</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #d2d2d2;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #3a3a3a;
+  }
+
+  .card {
+    background: #dadada;
+    border-radius: 20px;
+    padding: 36px 40px;
+    width: 820px;
+    box-shadow: 10px 10px 20px #b8b8b8, -10px -10px 20px #f6f6f6;
+  }
+
+  /* ── 标题 ── */
+  h1 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #666;
+    text-align: center;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+  }
+
+  /* ── 区块标签 ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #888;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* ── 拟物凹陷框 ── */
+  .inset {
+    background: #cecece;
+    border-radius: 10px;
+    box-shadow: inset 4px 4px 9px #b0b0b0, inset -4px -4px 9px #eeeeee;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    color: #3a3a3a;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  /* ── 邮件列表 ── */
+  #mailList { display: flex; flex-direction: column; gap: 14px; }
+
+  .mail-block {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .role-tag {
+    min-width: 52px;
+    text-align: center;
+    padding: 5px 0;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    user-select: none;
+    transition: box-shadow 0.1s;
+    box-shadow: 3px 3px 6px #b8b8b8, -3px -3px 6px #f2f2f2;
+    background: #d8d8d8;
+    color: #666;
+    margin-top: 2px;
+  }
+
+  .role-tag.player { color: #5a7fa0; }
+  .role-tag.support { color: #7a8f6a; }
+
+  .mail-block textarea {
+    flex: 1;
+    height: 100px;
+    resize: vertical;
+    padding: 10px 13px;
+  }
+
+  .del-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 7px;
+    background: #d4d4d4;
+    box-shadow: 2px 2px 5px #b8b8b8, -2px -2px 5px #f0f0f0;
+    cursor: pointer;
+    font-size: 14px;
+    color: #aaa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+    transition: box-shadow 0.1s;
+    flex-shrink: 0;
+  }
+  .del-btn:hover { color: #888; }
+  .del-btn:active {
+    box-shadow: inset 2px 2px 4px #b0b0b0, inset -2px -2px 4px #eeeeee;
+  }
+
+  /* ── 按钮行 ── */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 11px 0;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    background: #d8d8d8;
+    color: #555;
+    box-shadow: 4px 4px 8px #b8b8b8, -4px -4px 8px #f4f4f4;
+    transition: box-shadow 0.1s, transform 0.08s;
+    outline: none;
+    font-family: inherit;
+  }
+
+  .btn:active {
+    box-shadow: inset 3px 3px 7px #b0b0b0, inset -3px -3px 7px #eeeeee;
+    transform: scale(0.98);
+  }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+  .btn-primary { color: #3a5a7a; }
+  .btn-add     { color: #6a7a6a; }
+  .btn-clear   { color: #999; }
+
+  /* ── 分割线 ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, #b8b8b8, transparent);
+    margin: 26px 0;
+  }
+
+  /* ── 输出区 ── */
+  .output-box {
+    min-height: 140px;
+    padding: 13px 16px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    width: 100%;
+  }
+
+  .meta-row {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #999;
+    letter-spacing: 0.03em;
+    min-height: 16px;
+  }
+
+  /* ── 加载动画 ── */
+  .spinner {
+    display: none;
+    text-align: center;
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 12px;
+    letter-spacing: 0.06em;
+  }
+  .spinner.on { display: block; }
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: ' ·'; }
+    50%  { content: ' ··'; }
+    75%  { content: ' ···'; }
+    100% { content: ''; }
+  }
+  .spinner::after { content: ''; animation: dots 1.2s steps(4, end) infinite; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Auto Reply Agent &nbsp;·&nbsp; ぽちゃガチョ！</h1>
+
+  <!-- 输入区 -->
+  <div class="section-label">邮件对话（可添加多封）</div>
+  <div id="mailList"></div>
+
+  <div class="btn-row">
+    <button class="btn btn-add" onclick="addBlock()">＋ 添加邮件</button>
+    <button class="btn btn-primary" id="btnSend" onclick="send()">发送 &nbsp;⌘↩</button>
+    <button class="btn btn-clear" onclick="resetAll()">重置</button>
+  </div>
+
+  <div class="spinner" id="spinner">AI 生成中</div>
+
+  <!-- 输出区 -->
+  <div class="divider"></div>
+  <div class="section-label">生成回复</div>
+  <div class="inset output-box" id="outputReply"></div>
+  <div class="meta-row" id="outputMeta"></div>
+</div>
+
+<script>
+  const API = 'http://localhost:8000/chat/reply';
+
+  const ROLES = ['player', 'support'];
+  const ROLE_LABEL = { player: '玩家', support: '客服' };
+
+  function nextRole() {
+    const blocks = document.querySelectorAll('.mail-block');
+    return ROLES[blocks.length % 2];
+  }
+
+  function addBlock(role, content) {
+    const r = role || nextRole();
+    const list = document.getElementById('mailList');
+
+    const block = document.createElement('div');
+    block.className = 'mail-block';
+
+    const tag = document.createElement('div');
+    tag.className = `role-tag ${r}`;
+    tag.textContent = ROLE_LABEL[r];
+    tag.dataset.role = r;
+    tag.title = '点击切换角色';
+    tag.onclick = () => {
+      const cur = tag.dataset.role;
+      const next = cur === 'player' ? 'support' : 'player';
+      tag.dataset.role = next;
+      tag.className = `role-tag ${next}`;
+      tag.textContent = ROLE_LABEL[next];
+    };
+
+    const ta = document.createElement('textarea');
+    ta.className = 'inset';
+    ta.placeholder = r === 'player'
+      ? '粘贴玩家邮件原文...'
+      : '粘贴客服回复原文...';
+    if (content) ta.value = content;
+
+    const del = document.createElement('button');
+    del.className = 'del-btn';
+    del.innerHTML = '×';
+    del.title = '删除此封';
+    del.onclick = () => {
+      if (document.querySelectorAll('.mail-block').length > 1) block.remove();
+    };
+
+    block.append(tag, ta, del);
+    list.appendChild(block);
+    ta.focus();
+  }
+
+  function resetAll() {
+    document.getElementById('mailList').innerHTML = '';
+    document.getElementById('outputReply').textContent = '';
+    document.getElementById('outputMeta').textContent = '';
+    addBlock('player');
+  }
+
+  async function send() {
+    const blocks = document.querySelectorAll('.mail-block');
+    const messages = [];
+    blocks.forEach(b => {
+      const role = b.querySelector('.role-tag').dataset.role;
+      const content = b.querySelector('textarea').value.trim();
+      if (content) messages.push({ role, content });
+    });
+
+    if (!messages.length) return;
+
+    setLoading(true);
+    document.getElementById('outputReply').textContent = '';
+    document.getElementById('outputMeta').textContent = '';
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages, top_k: 8 })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      document.getElementById('outputReply').textContent = data.reply_ja ?? '';
+      document.getElementById('outputMeta').textContent =
+        `问题类型：${data.issue_type_ja}　　提取 Query：${data.extracted_query}`;
+
+    } catch (e) {
+      document.getElementById('outputReply').textContent = `错误：${e.message}`;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function setLoading(on) {
+    document.getElementById('btnSend').disabled = on;
+    document.getElementById('spinner').classList.toggle('on', on);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send();
+  });
+
+  // 初始化一个玩家输入块
+  addBlock('player');
+</script>
+</body>
+</html>
